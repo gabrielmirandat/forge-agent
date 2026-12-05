@@ -1,0 +1,29 @@
+[package]
+name = "forge"
+version = "0.2.0"
+edition = "2021"
+description = "Agente de código local: Rust + llama.cpp/CUDA, subagentes paralelos, sandbox bwrap"
+license = "MIT"
+
+[[bin]]
+name = "forge"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+futures-util = "0.3"
+ignore = "0.4"          # walker do ripgrep: respeita .gitignore, paralelo
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
+rustyline = "15"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "process", "signal", "sync", "time", "io-util", "fs"] }
+toml = "0.8"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true
+panic = "abort"

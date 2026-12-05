@@ -1,0 +1,110 @@
+# Configuração padrão do forge (embutida no binário).
+# Para customizar: copie para ~/.config/forge/forge.toml e edite só o que quiser;
+# chaves ausentes caem nestes valores.
+
+[workspace]
+# Pasta onde ficam os projetos. O agente só escreve dentro do projeto atual
+# (ou dentro desta pasta, se for aberto nela, para poder criar projetos novos).
+root = "~/repos"
+
+[engine]
+url = "http://127.0.0.1:8077"
+image = "forge-engine:latest"
+container = "forge-engine"
+models_dir = "~/.local/share/forge/models"
+profile = "qwen36"
+
+# ---------------------------------------------------------------------------
+# Perfis de modelo. `args` vai direto para o llama-server.
+# Flags principais de performance:
+#   -ngl 999          todas as camadas na GPU
+#   -fa on            flash attention (menos memória, mais rápido em contexto longo)
+#   -ctk/-ctv q8_0    KV cache em 8 bits: metade da VRAM, perda desprezível
+#   -np N             N slots paralelos (agente principal + subagentes), batching contínuo
+#   --kv-unified      um KV cache só, compartilhado: cada slot pode usar o contexto todo
+#   -ub/-b            batches maiores = prompt processing mais rápido
+# ---------------------------------------------------------------------------
+
+[profiles.qwen36]
+# Qwen3.6-35B-A3B: MoE, 3B ativos/token, híbrido DeltaNet + atenção.
+# 22.4 GB em Q4_K_XL, dividido entre as 2 GPUs de 16 GB.
+model = "Qwen3.6-35B-A3B-UD-Q4_K_XL.gguf"
+hf_repo = "unsloth/Qwen3.6-35B-A3B-GGUF"
+ctx = 262144
+parallel = 4
+# Medido nesta máquina (2x RTX 5060 Ti), tok/s de geração:
+#                              1 stream   4 streams   reescrevendo código
+#   -sm layer                     103        255            -
+#   -sm tensor                    135        332          ~120
+#   -sm tensor + ngram-mod        115        261          ~800
+# ngram-mod = especulação por n-gramas do próprio contexto (sem modelo draft):
+# 7x quando o modelo copia código (edit/write de trechos existentes), ~15% mais
+# lento em texto inédito. Para agente de código compensa; para chat, remova
+# as 3 flags --spec-*.
+args = [
+  "-sm", "tensor", "-fa", "on", "-ctk", "q8_0", "-ctv", "q8_0",
+  "--kv-unified", "-ub", "2048", "-b", "4096",
+  "--spec-type", "ngram-mod", "--spec-ngram-mod-n-match", "32", "--spec-ngram-mod-n-min", "32",
+  "--jinja", "--reasoning-format", "deepseek", "--metrics", "--no-webui",
+]
+# Amostragem recomendada pelo card do modelo (coding).
+[profiles.qwen36.think]
+temperature = 0.6
+top_p = 0.95
+top_k = 20
+min_p = 0.0
+presence_penalty = 0.0
+[profiles.qwen36.fast]
+temperature = 0.7
+top_p = 0.8
+top_k = 20
+min_p = 0.0
+presence_penalty = 0.0
+
+[profiles.inkling2-mini]
+# Inkling 2 Mini (Thinking Machines): MoE 26B, ~3.4B ativos, contexto 1M.
+# Requer llama.cpp >= b12600 (a imagem usa v1.1.1).
+model = "Inkling-2-Mini-Q4_K_M.gguf"
+hf_repo = "bartowski/Inkling-2-Mini-GGUF"
+ctx = 262144
+parallel = 4
+args = [
+  "-fa", "on", "-ctk", "q8_0", "-ctv", "q8_0",
+  "--kv-unified", "-ub", "1024", "-b", "2048",
+  "--jinja", "--reasoning-format", "deepseek", "--metrics", "--no-webui",
+]
+[profiles.inkling2-mini.think]
+temperature = 0.7
+top_p = 0.95
+top_k = 40
+min_p = 0.0
+presence_penalty = 0.0
+[profiles.inkling2-mini.fast]
+temperature = 0.7
+top_p = 0.95
+top_k = 40
+min_p = 0.0
+presence_penalty = 0.0
+
+[agent]
+# Pensamento (<think>) no agente principal. Subagentes definem o próprio.
+thinking = true
+max_turns = 80
+# Ao passar desta fração do contexto, a conversa é compactada (resumo).
+compact_at = 0.8
+# Limite de bytes de saída de ferramenta devolvidos ao modelo.
+tool_output_limit = 30000
+
+[sandbox]
+# Comandos `bash` do agente rodam em bubblewrap:
+#  - só o projeto é gravável; o resto de ~/repos e do $HOME é invisível
+#  - $HOME é falso e persistente (~/.local/share/forge/home): caches de
+#    cargo/npm/uv ficam lá, nada de ~/.ssh, tokens ou configs reais
+network = true
+gpu = false
+# Toolchains do host montados somente-leitura (ignorados se não existirem).
+ro_binds = [
+  "~/.cargo/bin", "~/.rustup", "~/.local/bin", "~/.nvm", "~/.bun",
+  "~/.deno", "~/go/bin", "/usr/local/go", "/opt",
+]
+timeout_secs = 180

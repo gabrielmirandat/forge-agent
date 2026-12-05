@@ -1,75 +1,20 @@
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-venv/
-env/
-ENV/
-.venv
-.pytest_cache
+/target
 
-# IDEs
+# Resíduos da v1 (Python/LangChain), que continua no branch main
+/.venv
+/.chroma_db
+/.pytest_cache
+/forge_agent.db
+/agent/
+/api/
+/tests/
+/frontend/
+/_*/
+__pycache__/
+node_modules/
+
+.env
 .vscode/
 .idea/
-*.swp
-*.swo
-*~
-
-# Environment
-.env
-.env.local
-.env.*.local
-
-# Frontend
-node_modules/
-dist/
-dist-ssr/
-*.local
-
-# Logs
-*.log
-logs/
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Project specific
-workspace/
-.cache/
-*.db
-*.sqlite
-.chroma_db/
-
-# Phase-specific outputs and test artifacts
-phase*/outputs/
-phase*/tests/__pycache__/
-phase*/tests/*.pyc
-phase*/tests/.pytest_cache/
-phase*/tests/*.log
-phase*/tests/coverage/
-phase*/tests/.coverage
-phase*/tests/htmlcov/
-
-.docs/
-_helpers/
-
-.claude
-.continue
+.claude/settings.local.json
+.continue/
